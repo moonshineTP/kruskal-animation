@@ -181,7 +181,9 @@ No external UI framework allowed.
 12. Implementation Notes
 
 - Implement all components in /component, with tests spanning all cases in /test.
-- All graph instances in provided in /graph with the .inp files stating the graph, .out files stating the resulting total MST weights. Detail of the format is written in /graph/FORMAT.md
+- All graph instances in provided in /graph with the .inp files stating the graph,
+.out files stating the resulting total MST weights. Detail of the format is written
+in /graph/FORMAT.md
 - Separate algorithm state from rendering state
 - All iterations must be replayable
 - State history must be stored for backward stepping
