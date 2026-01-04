@@ -210,4 +210,3 @@ class KruskalSession:
             return False
         # Can step forward if we are in history OR if algorithm is not finished
         return (self._view_index < len(self._history) - 1) or (not self._finished)
-

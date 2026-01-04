@@ -9,8 +9,7 @@ Follows the visual style defined in STYLES.md.
 import pygame
 import math
 import os
-from typing import Callable, List, Optional, Tuple, Any, Dict
-# from .session import KruskalSession # Removed dependency
+from typing import Callable, List, Optional, Dict
 from .classes import Graph
 from .algo import (
     FindWithTraversal, FindWithPathCompression,
@@ -26,14 +25,11 @@ COLOR_BUTTON_HOVER = (255, 235, 210) # Slightly brighter/lighter
 COLOR_BUTTON_ACTIVE = (255, 135, 95) # Coral orange
 COLOR_BUTTON_DISABLED = (170, 160, 160)
 COLOR_DROPDOWN_BG = (255, 245, 235)
-
-# Gradient Colors (Moved from app.py)
 COLOR_BG_TOP = (255, 210, 225)
 COLOR_BG_BOTTOM = (255, 235, 210)
 
 FONT_SIZE_LABEL = 16
-FONT_SIZE_BUTTON = 16
-FONT_SIZE_SMALL = 12
+FONT_SIZE_BUTTON = 14
 
 BORDER_WIDTH = 2
 BORDER_RADIUS = 8
@@ -63,7 +59,7 @@ class Dropdown(UIWidget):
         self.selected_index = initial_index
         self.callback = callback
         self.expanded = False
-        self.font = pygame.font.SysFont("Arial", FONT_SIZE_SMALL)
+        self.font = pygame.font.SysFont("Arial", FONT_SIZE_LABEL)
         self.hovered_index = -1
 
 
@@ -244,7 +240,7 @@ class Slider(UIWidget):
         self.callback = callback
         self.dragging = False
         self.handle_width = 16
-        self.font = pygame.font.SysFont("Arial", 12)
+        self.font = pygame.font.SysFont("Arial", FONT_SIZE_LABEL)
 
 
     def handle_event(self, event: pygame.event.Event) -> bool:
@@ -318,7 +314,7 @@ class Slider(UIWidget):
 
 class Label(UIWidget):
     def __init__(self, x: int, y: int, text: str, font_size: int = FONT_SIZE_LABEL):
-        super().__init__(x, y, 0, 0) # Width/height determined by text
+        super().__init__(x, y, 0, 0)
         self.text = text
         self.font = pygame.font.SysFont("Arial", font_size)
 
@@ -342,7 +338,7 @@ class KruskalPanel:
     """
     def __init__(self, x: int, y: int, width: int, height: int, board, graph_dir: str):
         self.rect = pygame.Rect(x, y, width, height)
-        self.board = board # Now interacting with board instead of session
+        self.board = board
         self.graph_dir = graph_dir
         
         # Load graph files
@@ -368,60 +364,79 @@ class KruskalPanel:
         current_x = padding
 
         # --- Graph Selection ---
-        self.lbl_graph = Label(current_x, y + 5, "Graph:", FONT_SIZE_SMALL)
+        self.lbl_graph = Label(current_x, y + 5, "Graph:", FONT_SIZE_LABEL)
         self.widgets.append(self.lbl_graph)
         
-        self.dd_graph = Dropdown(current_x, y + 25, 120, btn_height, self.graph_files, 0, self._handle_graph_change)
+        self.dd_graph = Dropdown(
+            current_x, y + 25, 120, btn_height, self.graph_files, 0, 
+            self._handle_graph_change
+        )
         self.widgets.append(self.dd_graph)
         self.dropdowns.append(self.dd_graph)
         current_x += 130 + padding
 
         # --- Find Strategy ---
-        self.lbl_find = Label(current_x, y + 5, "Find Strategy:", FONT_SIZE_SMALL)
+        self.lbl_find = Label(current_x, y + 5, "Find Strategy:", FONT_SIZE_LABEL)
         self.widgets.append(self.lbl_find)
         
         find_opts = ["Traversal", "Path Compression"]
-        self.dd_find = Dropdown(current_x, y + 25, 140, btn_height, find_opts, 0, self._handle_strategy_change)
+        self.dd_find = Dropdown(current_x, y + 25, 140, btn_height,
+        find_opts, 0, self._handle_strategy_change
+        )
         self.widgets.append(self.dd_find)
         self.dropdowns.append(self.dd_find)
         current_x += 150 + padding
         
         # --- Union Strategy ---
-        self.lbl_union = Label(current_x, y + 5, "Union Strategy:", FONT_SIZE_SMALL)
+        self.lbl_union = Label(current_x, y + 5, "Union Strategy:", FONT_SIZE_LABEL)
         self.widgets.append(self.lbl_union)
         
         union_opts = ["Root Index", "Size", "Depth"]
-        self.dd_union = Dropdown(current_x, y + 25, 100, btn_height, union_opts, 0, self._handle_strategy_change)
+        self.dd_union = Dropdown(current_x, y + 25, 100, btn_height,
+        union_opts, 0, self._handle_strategy_change
+        )
         self.widgets.append(self.dd_union)
         self.dropdowns.append(self.dd_union)
         current_x += 110 + padding
 
         # --- Playback Controls ---
-        self.btn_start = Button(current_x, center_y, 60, btn_height, "New", self._on_start)
+        self.btn_start = Button(current_x, center_y, 60, btn_height,
+        "New", self._on_start
+        )
         self.widgets.append(self.btn_start)
         current_x += 60 + padding
 
-        self.btn_reset = Button(current_x, center_y, 60, btn_height, "Reset", self._on_reset)
+        self.btn_reset = Button(current_x, center_y, 60, btn_height,
+        "Reset", self._on_reset
+        )
         self.widgets.append(self.btn_reset)
         current_x += 60 + padding
 
-        self.btn_back = Button(current_x, center_y, 30, btn_height, "<", self._on_step_back)
+        self.btn_back = Button(current_x, center_y, 30, btn_height,
+        "<", self._on_step_back
+        )
         self.widgets.append(self.btn_back)
         current_x += 30 + padding
 
-        self.btn_pause_play = Button(current_x, center_y, 50, btn_height, "Play", self._on_play_pause)
+        self.btn_pause_play = Button(current_x, center_y, 50, btn_height,
+        "Play", self._on_play_pause
+        )
         self.widgets.append(self.btn_pause_play)
         current_x += 50 + padding
 
-        self.btn_fwd = Button(current_x, center_y, 30, btn_height, ">", self._on_step_fwd)
+        self.btn_fwd = Button(current_x, center_y, 30, btn_height,
+        ">", self._on_step_fwd
+        )
         self.widgets.append(self.btn_fwd)
         current_x += 30 + padding
 
         # --- Speed Control ---
-        self.lbl_speed = Label(current_x, y + 5, "Speed:", FONT_SIZE_SMALL)
+        self.lbl_speed = Label(current_x, y + 5, "Speed:", FONT_SIZE_LABEL)
         self.widgets.append(self.lbl_speed)
         
-        self.slider_speed = Slider(current_x, y + 25, 100, btn_height, 0.1, 10.0, 1.0, self._on_set_speed)
+        self.slider_speed = Slider(current_x, y + 25, 100, btn_height, 
+        0.1, 10.0, 1.0, self._on_set_speed
+        )
         self.widgets.append(self.slider_speed)
         current_x += 110 + padding
 
@@ -510,7 +525,10 @@ class KruskalPanel:
         self.board.set_iteration_duration(val)
 
 
-    def update_state(self, is_playing: bool, iteration: int, mst_weight: int, ui_finished: bool, algorithm_done: bool, stats: Optional[Dict] = None):
+    def update_state(
+            self, is_playing: bool, iteration: int, mst_weight: int, ui_finished: bool,
+            algorithm_done: bool, stats: Optional[Dict] = None
+        ):
         self.btn_pause_play.text = "Pause" if is_playing else "Play"
         self.lbl_info.set_text(f"Iterations: {iteration}")
         
@@ -551,7 +569,9 @@ class KruskalPanel:
     def draw(self, surface: pygame.Surface):
         # Draw panel background
         pygame.draw.rect(surface, COLOR_PANEL_BG, self.rect)
-        pygame.draw.line(surface, COLOR_BORDER, self.rect.bottomleft, self.rect.bottomright, width=BORDER_WIDTH)
+        pygame.draw.line(surface, COLOR_BORDER, self.rect.bottomleft,
+        self.rect.bottomright, width=BORDER_WIDTH
+        )
 
         # Draw widgets
         for widget in self.widgets:
@@ -569,8 +589,6 @@ class KruskalPanel:
     def draw_background(self, surface: pygame.Surface):
         """Draws the application background gradient."""
         width, height = surface.get_size()
-        # Optimization: Create a 1xH surface and scale it? Or just draw lines.
-        # For 720p, drawing lines is fine.
         for y in range(height):
             ratio = y / height
             r = COLOR_BG_TOP[0] + (COLOR_BG_BOTTOM[0] - COLOR_BG_TOP[0]) * ratio
@@ -583,9 +601,13 @@ class KruskalPanel:
         # Draw a semi-transparent box in top right
         box_width = 200
         box_height = 120
-        x = surface.get_width() - box_width - 20
-        y = self.rect.bottom + 20
-        
+
+        # Position at bottom right of forest view
+        forest_rect = self.board.dsu_forest_rect
+        x = forest_rect.right - box_width - 20
+        y = forest_rect.bottom - box_height - 20
+
+        # Define box rect
         rect = pygame.Rect(x, y, box_width, box_height)
         
         # Shadow
@@ -593,13 +615,16 @@ class KruskalPanel:
         s.set_alpha(200)
         s.fill((255, 255, 255))
         surface.blit(s, (x, y))
-        
+
+        # Border
         pygame.draw.rect(surface, COLOR_BORDER, rect, width=2)
-        
-        font = pygame.font.SysFont("Arial", 14)
-        title = pygame.font.SysFont("Arial", 16, bold=True).render("Session Statistics", True, COLOR_TEXT)
+
+        # Draw stats text
+        font = pygame.font.SysFont("Arial", FONT_SIZE_LABEL)
+        title = pygame.font.SysFont("Arial", FONT_SIZE_LABEL, bold=True)\
+                        .render("Session Statistics", True, COLOR_TEXT)
         surface.blit(title, (x + 10, y + 10))
-        
+
         lines = [
             f"Total Edges: {self.stats_data.get('total_edges', 0)}",
             f"Considered: {self.stats_data.get('considered', 0)}",

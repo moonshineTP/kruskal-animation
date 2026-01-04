@@ -6,8 +6,7 @@ Responsible for maintaining algorithm state and advancing iterations.
 """
 
 import abc
-from typing import List, Optional, Tuple, Dict, Any
-import copy
+from typing import List, Dict, Any
 from .classes import Graph, Dsu, Edge
 
 
@@ -147,13 +146,15 @@ class KruskalRunner:
         # Statistics
         self._edges_considered_count = 0
         self._edges_rejected_count = 0
-        
+
+
     def set_strategies(self, find_strategy: FindStrategy, union_strategy: UnionStrategy):
         """
         Updates the DSU strategies.
         """
         self._find_strategy = find_strategy
         self._union_strategy = union_strategy
+
 
     def step_forward(self) -> bool:
         """
@@ -186,6 +187,7 @@ class KruskalRunner:
             self._edges_rejected_count += 1
             return True # Return True to expose the rejection state
 
+
     def expose_state(self) -> Dict[str, Any]:
         """
         Returns a snapshot of the current state.
@@ -203,6 +205,7 @@ class KruskalRunner:
                 'total_edges': len(self._sorted_edges)
             }
         }
+
 
     def reset(self):
         """

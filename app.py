@@ -43,14 +43,18 @@ class KruskalApp:
         
         # Initialize Board (Visualizer)
         # Board takes up the space below the panel
-        self.board = KruskalBoard(0, PANEL_HEIGHT, WINDOW_WIDTH, WINDOW_HEIGHT - PANEL_HEIGHT, self.session)
+        self.board = KruskalBoard(
+            0, PANEL_HEIGHT, WINDOW_WIDTH, WINDOW_HEIGHT - PANEL_HEIGHT, self.session
+        )
         
         # Graph directory
         graph_dir = os.path.join(os.path.dirname(__file__), 'graph')
 
         # Initialize Panel (Handles graph loading, strategies, and session start)
         # Now passing board instead of session to panel, as requested
-        self.panel = KruskalPanel(0, 0, WINDOW_WIDTH, PANEL_HEIGHT, self.board, graph_dir)
+        self.panel = KruskalPanel(
+            0, 0, WINDOW_WIDTH, PANEL_HEIGHT, self.board, graph_dir
+        )
 
 
     def run(self):

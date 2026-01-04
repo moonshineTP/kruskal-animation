@@ -5,33 +5,39 @@ Visualizes the graph and DSU state.
 Orchestrates rendering and animation logic.
 Acts as the bridge between the UI (Panel) and the Logic (Session).
 """
+from typing import Tuple, Optional
 
 import pygame
-import math
-from typing import List, Dict, Optional, Tuple, Any
-from .classes import Graph, Vertex, Edge
+from .classes import Graph, Vertex
 from .session import KruskalSession, KruskalSnapshot
 
+
 # --- Style Constants (from STYLES.md) ---
+# Color Constants
 COLOR_NODE_FILL = (255, 210, 225) # Light pink
 COLOR_NODE_BORDER = (60, 40, 40) # Dark brown
 COLOR_EDGE_DEFAULT = (170, 160, 160) # Warm gray
-COLOR_EDGE_HOVER = (245, 155, 185) # Rose pink
 COLOR_EDGE_CONSIDER = (255, 165, 0) # Orange glow (approx)
 COLOR_EDGE_ACCEPTED = (255, 135, 95) # Coral orange
 COLOR_EDGE_REJECTED = (0, 200, 0) # Green
 COLOR_TEXT = (60, 40, 40)
 
-NODE_RADIUS_BASE = 15
+# Size Constants
+NODE_RADIUS_BASE = 16
 EDGE_WIDTH_DEFAULT = 2
-EDGE_WIDTH_HOVER = 4
 EDGE_WIDTH_ACCEPTED = 4
+EDGE_WIDTH_REJECTED = 3
 
 # DSU Visualization Constants
 DSU_NODE_RADIUS = 12
 DSU_LEVEL_HEIGHT = 50
 DSU_SIBLING_SPACING = 40
 
+# Font Constants
+FONT_NAME = "Arial"
+LARGE_FONT_SIZE = 16
+MEDIUM_FONT_SIZE = 14
+SMALL_FONT_SIZE = 12
 
 class GraphRepresenter:
     """
@@ -40,9 +46,9 @@ class GraphRepresenter:
     def __init__(self, graph: Graph, rect: pygame.Rect):
         self.graph = graph
         self.rect = rect
-        self.font = pygame.font.SysFont("Arial", 14, bold=True)
-        self.edge_font = pygame.font.SysFont("Arial", 12)
-        
+        self.font = pygame.font.SysFont(FONT_NAME, LARGE_FONT_SIZE, bold=True)
+        self.edge_font = pygame.font.SysFont(FONT_NAME, MEDIUM_FONT_SIZE, bold=True)
+
         # Calculate scaling to fit graph in rect
         self.scale_x = 1.0
         self.scale_y = 1.0
@@ -50,69 +56,75 @@ class GraphRepresenter:
         self.offset_y = 0
         self._calculate_layout()
 
+
     def _calculate_layout(self):
         if not self.graph.vertices:
             return
-            
+
         min_x = min(v.x for v in self.graph.vertices.values())
         max_x = max(v.x for v in self.graph.vertices.values())
         min_y = min(v.y for v in self.graph.vertices.values())
         max_y = max(v.y for v in self.graph.vertices.values())
-        
+
         graph_width = max_x - min_x
         graph_height = max_y - min_y
-        
+
         # Add padding
         padding = 40
         avail_width = self.rect.width - 2 * padding
         avail_height = self.rect.height - 2 * padding
-        
+
         if graph_width > 0:
             self.scale_x = avail_width / graph_width
         if graph_height > 0:
             self.scale_y = avail_height / graph_height
-            
+
         # Keep aspect ratio? Usually better for graphs
         scale = min(self.scale_x, self.scale_y) if graph_width > 0 and graph_height > 0 else 1.0
         self.scale_x = scale
         self.scale_y = scale
-        
+
         # Center
         content_width = graph_width * scale
         content_height = graph_height * scale
-        
-        self.offset_x = self.rect.left + padding + (avail_width - content_width) / 2 - min_x * scale
-        self.offset_y = self.rect.top + padding + (avail_height - content_height) / 2 - min_y * scale
+
+        # Centering offsets
+        self.offset_x = (
+            self.rect.left + padding + (avail_width - content_width) / 2 - min_x * scale
+        )
+        self.offset_y = (
+            self.rect.top + padding + (avail_height - content_height) / 2 - min_y * scale
+        )
+
 
     def _get_screen_pos(self, v: Vertex) -> Tuple[int, int]:
         return (int(v.x * self.scale_x + self.offset_x), int(v.y * self.scale_y + self.offset_y))
 
+
     def draw(self, surface: pygame.Surface, snapshot: Optional[KruskalSnapshot]):
         # Draw Label
-        label = self.edge_font.render("Graph Visualization", True, COLOR_TEXT)
+        label = self.font.render("Graph Visualization", True, COLOR_TEXT)
         surface.blit(label, (self.rect.left + 10, self.rect.top + 5))
 
         # Draw Edges
         accepted_ids = set(e.id for e in snapshot.accepted_edges) if snapshot else set()
         rejected_ids = set(e.id for e in snapshot.rejected_edges) if snapshot else set()
-        
+
         # Draw non-highlighted edges first
         for edge in self.graph.edges:
             u_pos = self._get_screen_pos(self.graph.vertices[edge.u])
             v_pos = self._get_screen_pos(self.graph.vertices[edge.v])
             
+            # Configure style based on state
             color = COLOR_EDGE_DEFAULT
             width = EDGE_WIDTH_DEFAULT
-            
             if edge.id in accepted_ids:
                 color = COLOR_EDGE_ACCEPTED
                 width = EDGE_WIDTH_ACCEPTED
             elif edge.id in rejected_ids:
                 color = COLOR_EDGE_REJECTED
-                width = EDGE_WIDTH_ACCEPTED # Make rejected edges thick too
-                # Dashed line simulation (simple)
-                # For now just draw solid gray
-            
+                width = EDGE_WIDTH_REJECTED
+
             pygame.draw.line(surface, color, u_pos, v_pos, width)
             
             # Draw weight
@@ -142,12 +154,14 @@ class DsuForestRepresenter:
     """
     def __init__(self, rect: pygame.Rect):
         self.rect = rect
-        self.font = pygame.font.SysFont("Arial", 12)
+        self.font = pygame.font.SysFont(FONT_NAME, MEDIUM_FONT_SIZE)
+
 
     def _get_subtree_leaves(self, node) -> int:
         if not node.children:
             return 1
         return sum(self._get_subtree_leaves(child) for child in node.children)
+
 
     def draw(self, surface: pygame.Surface, snapshot: Optional[KruskalSnapshot]):
         if not snapshot:
@@ -186,28 +200,31 @@ class DsuForestRepresenter:
             
             current_x += section_width
 
+
     def _draw_subtree(self, surface: pygame.Surface, node, x: float, y: float, width: float, depth: int):
         # Draw node
         pygame.draw.circle(surface, COLOR_NODE_FILL, (int(x), int(y)), DSU_NODE_RADIUS)
         pygame.draw.circle(surface, COLOR_NODE_BORDER, (int(x), int(y)), DSU_NODE_RADIUS, 1)
         
+        # Draw node id
         text = self.font.render(str(node.id), True, COLOR_TEXT)
         surface.blit(text, text.get_rect(center=(int(x), int(y))))
-        
+
+
+        # //// Draw children recursively
         children = node.children
         if not children:
             return
-            
-        # Draw children
+
         child_y = y + DSU_LEVEL_HEIGHT
-        
+
         # Calculate weights (leaves) for children
         child_leaves = [self._get_subtree_leaves(c) for c in children]
         total_leaves = sum(child_leaves)
-        
+
         # Start from left edge of the sector
         current_x = x - width / 2
-        
+
         for i, child in enumerate(children):
             # Proportional width allocation
             w_ratio = child_leaves[i] / total_leaves
@@ -216,10 +233,13 @@ class DsuForestRepresenter:
             c_center_x = current_x + c_width / 2
             
             # Draw edge to parent
-            pygame.draw.line(surface, COLOR_EDGE_DEFAULT, (int(x), int(y + DSU_NODE_RADIUS)), (int(c_center_x), int(child_y - DSU_NODE_RADIUS)), 1)
-            
+            pygame.draw.line(
+                surface, COLOR_EDGE_DEFAULT, (int(x), int(y + DSU_NODE_RADIUS)), 
+                (int(c_center_x), int(child_y - DSU_NODE_RADIUS)), 1
+            )
+
             self._draw_subtree(surface, child, c_center_x, child_y, c_width, depth + 1)
-            
+
             current_x += c_width
 
 
@@ -229,8 +249,8 @@ class DsuArrayRepresenter:
     """
     def __init__(self, rect: pygame.Rect):
         self.rect = rect
-        self.font = pygame.font.SysFont("Consolas", 14)
-        self.label_font = pygame.font.SysFont("Arial", 12)
+        self.font = pygame.font.SysFont("Consolas", MEDIUM_FONT_SIZE)
+        self.label_font = pygame.font.SysFont("Arial", MEDIUM_FONT_SIZE)
 
     def draw(self, surface: pygame.Surface, snapshot: Optional[KruskalSnapshot]):
         if not snapshot:
@@ -245,8 +265,8 @@ class DsuArrayRepresenter:
         parents = dsu_array.parent
         n = len(parents) - 1 # Actual number of elements
         
-        cell_width = min(40, (self.rect.width - 20) / n)
-        cell_height = 30
+        cell_width = min(42, (self.rect.width - 20) / n)
+        cell_height = 32
         start_x = self.rect.left + (self.rect.width - n * cell_width) / 2
         start_y = self.rect.centery
         
@@ -300,11 +320,13 @@ class KruskalBoard:
         
         self.current_graph_id = -1 # To detect graph changes
 
+
     def update_graph(self, graph: Graph):
         # Re-initialize graph representer if graph changes
         if graph and id(graph) != self.current_graph_id:
             self.graph_rep = GraphRepresenter(graph, self.graph_rect)
             self.current_graph_id = id(graph)
+
 
     def draw(self, surface: pygame.Surface):
         # Draw backgrounds/borders for sections
@@ -326,6 +348,7 @@ class KruskalBoard:
             
         self.dsu_forest_rep.draw(surface, snapshot)
         self.dsu_array_rep.draw(surface, snapshot)
+
 
     # --- Proxy methods for Session Control (as requested) ---
     def start_session(self, graph: Graph, find_strategy, union_strategy):
@@ -352,7 +375,8 @@ class KruskalBoard:
         
     def set_strategies(self, find_strategy, union_strategy):
         self.session.set_strategies(find_strategy, union_strategy)
-        
+
+
     @property
     def is_playing(self):
         return self.session.is_playing
