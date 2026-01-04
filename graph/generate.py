@@ -2,6 +2,7 @@ import os
 import random
 import networkx as nx
 
+
 def generate_grid_graph(rows, cols, diagonals_mode='random', hole=None):
     """
     Generates a grid graph.
@@ -97,6 +98,7 @@ def generate_grid_graph(rows, cols, diagonals_mode='random', hole=None):
 
     return G
 
+
 def write_graph(G, filename):
     # Calculate MST
     mst = nx.minimum_spanning_tree(G, weight='weight')
@@ -130,6 +132,7 @@ def write_graph(G, filename):
     except:
         print("  Planarity check failed")
 
+
 def main():
     base_dir = os.path.join(os.path.dirname(__file__), 'graph')
     if not os.path.exists(base_dir):
@@ -137,14 +140,7 @@ def main():
         
     random.seed(123) # New seed
     
-    # inst1: 2x2, 4 nodes. 
-    # User said "add more edge ... to the small, square 4 nodes".
-    # A 2x2 grid has 4 edges. Max edges for 4 nodes is 6 (K4).
-    # Let's give it 5 edges (1 diagonal) or 6.
-    # With 'random' mode it picks 1 diagonal.
-    G1 = generate_grid_graph(2, 2, 'all') # 'all' here picks 1 or 2. Let's force 1 diagonal to be clean.
-    # Actually let's just use 'random' which picks 1 diagonal per cell.
-    # For 2x2 there is only 1 cell.
+    # inst1: 2x2 one diagonal
     G1 = generate_grid_graph(2, 2, 'all') 
     write_graph(G1, os.path.join(base_dir, 'inst1'))
     
@@ -172,17 +168,18 @@ def main():
     G7 = generate_grid_graph(3, 6, 'random')
     write_graph(G7, os.path.join(base_dir, 'inst7'))
     
-    # inst8: 8x8
-    G8 = generate_grid_graph(8, 8, 'random')
+    # inst8: 4x6
+    G8 = generate_grid_graph(4, 6, 'random')
     write_graph(G8, os.path.join(base_dir, 'inst8'))
     
-    # inst9: 4x5 (was 10x2)
+    # inst9: 4x5
     G9 = generate_grid_graph(4, 5, 'random')
     write_graph(G9, os.path.join(base_dir, 'inst9'))
     
-    # inst10: 5x4 (was 2x10)
+    # inst10: 5x4
     G10 = generate_grid_graph(5, 4, 'random')
     write_graph(G10, os.path.join(base_dir, 'inst10'))
+
 
 if __name__ == "__main__":
     main()

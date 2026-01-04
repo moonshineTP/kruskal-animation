@@ -19,7 +19,7 @@ COLOR_EDGE_DEFAULT = (170, 160, 160) # Warm gray
 COLOR_EDGE_HOVER = (245, 155, 185) # Rose pink
 COLOR_EDGE_CONSIDER = (255, 165, 0) # Orange glow (approx)
 COLOR_EDGE_ACCEPTED = (255, 135, 95) # Coral orange
-COLOR_EDGE_REJECTED = (200, 200, 200) # Muted gray
+COLOR_EDGE_REJECTED = (0, 200, 0) # Green
 COLOR_TEXT = (60, 40, 40)
 
 NODE_RADIUS_BASE = 15
@@ -88,9 +88,13 @@ class GraphRepresenter:
         return (int(v.x * self.scale_x + self.offset_x), int(v.y * self.scale_y + self.offset_y))
 
     def draw(self, surface: pygame.Surface, snapshot: Optional[KruskalSnapshot]):
+        # Draw Label
+        label = self.edge_font.render("Graph Visualization", True, COLOR_TEXT)
+        surface.blit(label, (self.rect.left + 10, self.rect.top + 5))
+
         # Draw Edges
         accepted_ids = set(e.id for e in snapshot.accepted_edges) if snapshot else set()
-        rejected_edge = snapshot.rejected_edge if snapshot else None
+        rejected_ids = set(e.id for e in snapshot.rejected_edges) if snapshot else set()
         
         # Draw non-highlighted edges first
         for edge in self.graph.edges:
@@ -103,8 +107,9 @@ class GraphRepresenter:
             if edge.id in accepted_ids:
                 color = COLOR_EDGE_ACCEPTED
                 width = EDGE_WIDTH_ACCEPTED
-            elif rejected_edge and edge.id == rejected_edge.id:
+            elif edge.id in rejected_ids:
                 color = COLOR_EDGE_REJECTED
+                width = EDGE_WIDTH_ACCEPTED # Make rejected edges thick too
                 # Dashed line simulation (simple)
                 # For now just draw solid gray
             
@@ -139,6 +144,11 @@ class DsuForestRepresenter:
         self.rect = rect
         self.font = pygame.font.SysFont("Arial", 12)
 
+    def _get_subtree_leaves(self, node) -> int:
+        if not node.children:
+            return 1
+        return sum(self._get_subtree_leaves(child) for child in node.children)
+
     def draw(self, surface: pygame.Surface, snapshot: Optional[KruskalSnapshot]):
         if not snapshot:
             return
@@ -147,27 +157,36 @@ class DsuForestRepresenter:
         if not forest:
             return
 
-        # Simple tree layout algorithm
-        # Roots at top, children below
-        
-        # 1. Identify roots and structure
-        # forest is a Dsu.Forest object which has a 'roots' list of Dsu.Node
+        # Tree layout algorithm:
+        # Allocate width proportional to the number of leaves in the subtree.
+        # This prevents deep, narrow subtrees from being squeezed into tiny widths.
+        label = self.font.render("DSU Forest", True, COLOR_TEXT)
+        surface.blit(label, (self.rect.left + 10, self.rect.top + 5))
+
         roots = forest.roots
-        
-        # 2. Calculate positions
-        # Divide width by number of roots for initial spacing
         if not roots:
             return
             
-        section_width = self.rect.width / len(roots)
+        # Calculate total leaves for all roots to allocate section widths
+        total_root_leaves = sum(self._get_subtree_leaves(r) for r in roots)
+        if total_root_leaves == 0: 
+            return
+        
+        current_x = self.rect.left
         
         # Draw each tree
-        for i, root in enumerate(roots):
-            root_x = self.rect.left + section_width * i + section_width / 2
+        for root in roots:
+            leaves = self._get_subtree_leaves(root)
+            section_width = (leaves / total_root_leaves) * self.rect.width
+            
+            root_x = current_x + section_width / 2
             root_y = self.rect.top + 40
-            self._draw_subtree(surface, root, root_x, root_y, section_width)
+            
+            self._draw_subtree(surface, root, root_x, root_y, section_width, 0)
+            
+            current_x += section_width
 
-    def _draw_subtree(self, surface: pygame.Surface, node, x: float, y: float, width: float):
+    def _draw_subtree(self, surface: pygame.Surface, node, x: float, y: float, width: float, depth: int):
         # Draw node
         pygame.draw.circle(surface, COLOR_NODE_FILL, (int(x), int(y)), DSU_NODE_RADIUS)
         pygame.draw.circle(surface, COLOR_NODE_BORDER, (int(x), int(y)), DSU_NODE_RADIUS, 1)
@@ -180,17 +199,28 @@ class DsuForestRepresenter:
             return
             
         # Draw children
-        child_width = width / len(children)
-        start_x = x - width / 2 + child_width / 2
         child_y = y + DSU_LEVEL_HEIGHT
         
+        # Calculate weights (leaves) for children
+        child_leaves = [self._get_subtree_leaves(c) for c in children]
+        total_leaves = sum(child_leaves)
+        
+        # Start from left edge of the sector
+        current_x = x - width / 2
+        
         for i, child in enumerate(children):
-            child_x = start_x + i * child_width
+            # Proportional width allocation
+            w_ratio = child_leaves[i] / total_leaves
+            c_width = width * w_ratio
+            
+            c_center_x = current_x + c_width / 2
             
             # Draw edge to parent
-            pygame.draw.line(surface, COLOR_EDGE_DEFAULT, (int(x), int(y + DSU_NODE_RADIUS)), (int(child_x), int(child_y - DSU_NODE_RADIUS)), 1)
+            pygame.draw.line(surface, COLOR_EDGE_DEFAULT, (int(x), int(y + DSU_NODE_RADIUS)), (int(c_center_x), int(child_y - DSU_NODE_RADIUS)), 1)
             
-            self._draw_subtree(surface, child, child_x, child_y, child_width)
+            self._draw_subtree(surface, child, c_center_x, child_y, c_width, depth + 1)
+            
+            current_x += c_width
 
 
 class DsuArrayRepresenter:

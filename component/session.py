@@ -33,8 +33,8 @@ class KruskalSnapshot:
         return self.data['accepted_edges']
     
     @property
-    def rejected_edge(self):
-        return self.data['rejected_edge']
+    def rejected_edges(self) -> list:
+        return self.data.get('rejected_edges', [])
     
     @property
     def dsu_array(self):

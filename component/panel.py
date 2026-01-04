@@ -426,7 +426,7 @@ class KruskalPanel:
         current_x += 110 + padding
 
         # --- Info Labels ---
-        self.lbl_info = Label(current_x, center_y, "Iter: 0 | MST: 0")
+        self.lbl_info = Label(current_x, center_y, "Iterations: 0")
         self.widgets.append(self.lbl_info)
         
         # --- Stats Overlay (Hidden by default) ---
@@ -512,7 +512,7 @@ class KruskalPanel:
 
     def update_state(self, is_playing: bool, iteration: int, mst_weight: int, ui_finished: bool, algorithm_done: bool, stats: Optional[Dict] = None):
         self.btn_pause_play.text = "Pause" if is_playing else "Play"
-        self.lbl_info.set_text(f"Iter: {iteration} | MST: {mst_weight}")
+        self.lbl_info.set_text(f"Iterations: {iteration}")
         
         # Fix: Allow stepping back even if finished
         self.btn_back.enabled = True 
@@ -529,7 +529,8 @@ class KruskalPanel:
             # Show stats if we are at the end
             self.show_stats = True
             if stats:
-                self.stats_data = stats
+                self.stats_data = stats.copy()
+                self.stats_data['mst_weight'] = mst_weight
         else:
             self.btn_fwd.enabled = True
             self.show_stats = False
@@ -603,7 +604,7 @@ class KruskalPanel:
             f"Total Edges: {self.stats_data.get('total_edges', 0)}",
             f"Considered: {self.stats_data.get('considered', 0)}",
             f"Rejected: {self.stats_data.get('rejected', 0)}",
-            f"MST Weight: {self.lbl_info.text.split('MST: ')[1]}"
+            f"MST Weight: {self.stats_data.get('mst_weight', 0)}",
         ]
         
         curr_y = y + 35

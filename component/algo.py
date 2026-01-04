@@ -140,7 +140,7 @@ class KruskalRunner:
         # State
         self._dsu = Dsu(self._n)
         self._accepted_edges: List[Edge] = []
-        self._rejected_edge: Optional[Edge] = None
+        self._rejected_edges: List[Edge] = [] # Changed from single edge to list
         self._current_edge_idx = 0
         self._iteration = 0
         
@@ -157,8 +157,9 @@ class KruskalRunner:
 
     def step_forward(self) -> bool:
         """
-        Advances the algorithm by one accepted edge.
-        Returns True if an edge was accepted, False if MST is complete or no more edges.
+        Advances the algorithm by considering the next edge.
+        Returns True if an edge was processed (accepted or rejected).
+        Returns False if MST is complete or no more edges.
         """
         if len(self._accepted_edges) >= self._n - 1:
             return False
@@ -166,27 +167,24 @@ class KruskalRunner:
         if self._current_edge_idx >= len(self._sorted_edges):
             return False
 
-        # Loop until we accept an edge or run out
-        while self._current_edge_idx < len(self._sorted_edges):
-            edge = self._sorted_edges[self._current_edge_idx]
-            self._current_edge_idx += 1
-            self._edges_considered_count += 1
-            
-            root_u = self._find_strategy.find(self._dsu, edge.u)
-            root_v = self._find_strategy.find(self._dsu, edge.v)
-            
-            if root_u != root_v:
-                self._union_strategy.union(self._dsu, root_u, root_v)
-                self._accepted_edges.append(edge)
-                self._iteration += 1
-                self._rejected_edge = None # Clear rejected edge on success
-                return True
-            else:
-                self._rejected_edge = edge
-                self._edges_rejected_count += 1
-                # Continue loop to find next accepted edge
-                
-        return False
+        # Process ONE edge
+        edge = self._sorted_edges[self._current_edge_idx]
+        self._current_edge_idx += 1
+        self._edges_considered_count += 1
+        
+        root_u = self._find_strategy.find(self._dsu, edge.u)
+        root_v = self._find_strategy.find(self._dsu, edge.v)
+        
+        if root_u != root_v:
+            self._union_strategy.union(self._dsu, root_u, root_v)
+            self._accepted_edges.append(edge)
+            self._iteration += 1
+            # self._rejected_edges does not change
+            return True
+        else:
+            self._rejected_edges.append(edge)
+            self._edges_rejected_count += 1
+            return True # Return True to expose the rejection state
 
     def expose_state(self) -> Dict[str, Any]:
         """
@@ -194,7 +192,7 @@ class KruskalRunner:
         """
         return {
             'accepted_edges': list(self._accepted_edges),
-            'rejected_edge': self._rejected_edge,
+            'rejected_edges': list(self._rejected_edges), # Return list
             'dsu_array': self._dsu.get_array_view(),
             'dsu_forest': self._dsu.get_forest_view(),
             'iteration': self._iteration,
@@ -212,7 +210,7 @@ class KruskalRunner:
         """
         self._dsu = Dsu(self._n)
         self._accepted_edges = []
-        self._rejected_edge = None
+        self._rejected_edges = []
         self._current_edge_idx = 0
         self._iteration = 0
         self._edges_considered_count = 0
