@@ -111,16 +111,17 @@ Graph:
 Dsu:
 - Must support union and find operations
 - Must support multiple strategies as defined in algo.py
-- Expose two main views: forest and array
-- Must provide methods to extract current parent and size arrays
+- Contain DsuArray and DsuForest
+- Have methods for union and find according to selected strategies
+- Must provide methods to extract its DsuArray and DsuForest views for further application
 
 DsuArray:
-- Internal data structure representing DSU as arrays
+- Internal data structure of Dsu representing DSU as arrays
 - Used for executing union/find operations efficiently
 - Must provide methods to extract parent and size arrays for rendering
 
 DsuForest:
-- Internal data structure representing DSU as a forest of trees
+- Internal data structure of Dsu representing DSU as a forest of trees
 - Used for visualizing DSU structure
 - Must provide methods to extract tree structures for rendering
 
@@ -146,15 +147,30 @@ Core logic:
 - Maintain iteration index i
 - Control play, pause, resume, step forward, step backward
 - Store full state snapshots for rollback
-- Encapsulate timing, animation control, session lifecycle and visualization config.
-- Provide read only snapshots to board.py for rendering
+- Encapsulate timing, animation control, session lifecycle and configuration.
+- Provide clear APIs for higher level modules (board.py and panel.py) to control execution:
+    - start_session(graph, dsu_strategies, timing_config)
+    - stop_session()
+    - pause_session()
+    - resume_session()
+    - step_forward()
+    - step_backward()
+    - get_current_snapshot()
+- Manage timing configuration:
+    - Fixed duration T per iteration
+    - Configurable within [0.1, 10.0] seconds
+- Handle session lifecycle:
+    1. Initialize session
+    2. Run algorithm loop
+    3. Pause, resume, step, or reset
+    4. Terminate session
 - Apply strategy switches and graph changes
 - Only save visualization states (e.g. triggered/selected or not), not rendering logic.
 
 Rules:
 - Sessions proceeded by only advances or rewinds methods
 - No direct rendering or UI logic
-- Snapshots must be immutable and safe for concurrent reading
+- Snapshots must be immutable and safe for (concurrent) reading
 - Interact with graph representation only through algo.py
 - All user commands flow through session.py
 - State history must be sufficient to reconstruct visuals exactly

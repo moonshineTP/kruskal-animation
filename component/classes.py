@@ -129,31 +129,6 @@ class Graph:
         return Graph(list(self._vertices.values()), list(self._edges))
 
 
-@dataclass
-class DsuArray:
-    """
-    Snapshot of DSU state as arrays.
-    Used for visualization.
-    """
-    parent: List[int]
-    size: List[int]
-    rank: List[int]
-
-@dataclass
-class DsuNode:
-    """
-    Node in the DSU forest view.
-    """
-    id: int
-    children: List['DsuNode'] = field(default_factory=list)
-
-@dataclass
-class DsuForest:
-    """
-    Snapshot of DSU state as a forest.
-    Used for visualization.
-    """
-    roots: List[DsuNode]
 
 class Dsu:
     """
@@ -162,39 +137,80 @@ class Dsu:
     Strategies for union/find are implemented in algo.py,
     but this class holds the data they operate on.
     """
+    
+    @dataclass
+    class Array:
+        """
+        Snapshot of DSU state as arrays.
+        Used for visualization and internal state.
+        """
+        parent: List[int]
+        size: List[int]
+        rank: List[int]
+
+    @dataclass
+    class Node:
+        """
+        Node in the DSU forest view.
+        """
+        id: int
+        children: List['Dsu.Node'] = field(default_factory=list)
+
+    @dataclass
+    class Forest:
+        """
+        Snapshot of DSU state as a forest.
+        Used for visualization.
+        """
+        roots: List['Dsu.Node']
+
     def __init__(self, n: int):
         self.n = n
         # 1-based indexing, index 0 is unused
-        self.parent: List[int] = list(range(n + 1))
-        self.size: List[int] = [1] * (n + 1)
-        self.rank: List[int] = [0] * (n + 1)
+        self.array = self.Array(
+            parent=list(range(n + 1)),
+            size=[1] * (n + 1),
+            rank=[0] * (n + 1)
+        )
+
+    @property
+    def parent(self) -> List[int]:
+        return self.array.parent
+
+    @property
+    def size(self) -> List[int]:
+        return self.array.size
+
+    @property
+    def rank(self) -> List[int]:
+        return self.array.rank
 
     def copy(self) -> 'Dsu':
         """
         Creates a deep copy of the DSU state.
         """
         new_dsu = Dsu(self.n)
-        new_dsu.parent = list(self.parent)
-        new_dsu.size = list(self.size)
-        new_dsu.rank = list(self.rank)
+        new_dsu.array.parent = list(self.parent)
+        new_dsu.array.size = list(self.size)
+        new_dsu.array.rank = list(self.rank)
         return new_dsu
 
-    def get_array_view(self) -> DsuArray:
+    def get_array_view(self) -> 'Dsu.Array':
         """
         Returns a snapshot of the internal arrays.
         """
-        return DsuArray(
+        return self.Array(
             parent=list(self.parent),
             size=list(self.size),
             rank=list(self.rank)
         )
 
-    def get_forest_view(self) -> DsuForest:
+    def get_forest_view(self) -> 'Dsu.Forest':
         """
         Constructs a forest representation of the current DSU state.
         """
         # Create all nodes first
-        nodes = {i: DsuNode(id=i) for i in range(1, self.n + 1)}
+        nodes = {i: self.Node(id=i) for i in range(1, self.n + 1)}
         roots = []
 
         # Link them based on parent array
@@ -210,4 +226,4 @@ class Dsu:
         for node in nodes.values():
             node.children.sort(key=lambda x: x.id)
 
-        return DsuForest(roots=roots)
+        return self.Forest(roots=roots)

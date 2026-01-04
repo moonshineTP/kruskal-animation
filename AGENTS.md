@@ -170,7 +170,7 @@ All child components must scale proportionally.
 
 11. Technology Constraints
 
-- Language: Python
+- Language: Python 3.8+
 - Graph handling: networkx
 - Rendering and interaction: pygame
 
