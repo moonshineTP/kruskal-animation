@@ -7,10 +7,10 @@ Manages the session lifecycle and timing.
 
 from dataclasses import dataclass
 from typing import List, Optional, Dict, Any
-import time
 
 from .classes import Graph
 from .algo import KruskalRunner, FindStrategy, UnionStrategy
+
 
 @dataclass(frozen=True)
 class KruskalSnapshot:
@@ -48,6 +48,7 @@ class KruskalSnapshot:
     def stats(self) -> Dict[str, int]:
         return self.data.get('stats', {})
 
+
 class KruskalSession:
     """
     Manages the Kruskal algorithm session.
@@ -61,6 +62,7 @@ class KruskalSession:
         self._iteration_duration: float = 1.0 # Default 1.0s
         self._time_accumulator: float = 0.0
         self._finished: bool = False
+
 
     def start_session(self, graph: Graph, find_strategy: FindStrategy, union_strategy: UnionStrategy):
         """
@@ -77,6 +79,7 @@ class KruskalSession:
         self._time_accumulator = 0.0
         self._finished = False
 
+
     def stop_session(self):
         """
         Stops the current session and clears state.
@@ -87,11 +90,13 @@ class KruskalSession:
         self._is_playing = False
         self._finished = False
 
+
     def pause_session(self):
         """
         Pauses automatic execution.
         """
         self._is_playing = False
+
 
     def resume_session(self):
         """
@@ -99,6 +104,7 @@ class KruskalSession:
         """
         if self._runner and not self._finished:
             self._is_playing = True
+
 
     def step_forward(self) -> bool:
         """
@@ -130,6 +136,7 @@ class KruskalSession:
             self._is_playing = False
             return False
 
+
     def step_backward(self) -> bool:
         """
         Moves the visualization backward by one step.
@@ -142,6 +149,7 @@ class KruskalSession:
             self._view_index -= 1
             return True
         return False
+
 
     def update(self, dt: float):
         """
@@ -159,6 +167,7 @@ class KruskalSession:
                     if not self.step_forward():
                         break # Finished or stopped
 
+
     def get_current_snapshot(self) -> Optional[KruskalSnapshot]:
         """
         Returns the snapshot at the current view index.
@@ -167,6 +176,7 @@ class KruskalSession:
             return self._history[self._view_index]
         return None
 
+
     def set_strategies(self, find_strategy: FindStrategy, union_strategy: UnionStrategy):
         """
         Updates strategies for future algorithm steps.
@@ -174,11 +184,13 @@ class KruskalSession:
         if self._runner:
             self._runner.set_strategies(find_strategy, union_strategy)
 
+
     def set_iteration_duration(self, duration: float):
         """
         Sets the time duration for each iteration in seconds.
         """
         self._iteration_duration = max(0.1, min(10.0, duration))
+
 
     @property
     def is_playing(self) -> bool:
@@ -191,3 +203,11 @@ class KruskalSession:
     @property
     def finished(self) -> bool:
         return self._finished
+
+    @property
+    def can_step_forward(self) -> bool:
+        if not self._runner:
+            return False
+        # Can step forward if we are in history OR if algorithm is not finished
+        return (self._view_index < len(self._history) - 1) or (not self._finished)
+

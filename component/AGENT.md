@@ -208,8 +208,8 @@ Rules:
 - No algorithm control, only control session.py for state changes
 - Render based only by provided options state and snapshots
 - No direct interaction with algo.py or classes.py
-- All timing and state parameters provided by session.py
 - Communicates with session.py for state changes and proper rendering works.
+- Route the hover events to the representers for handling.
 
 ==================================================
 
