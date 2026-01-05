@@ -35,7 +35,7 @@ An overview of the graph alongside the DSU forest and array views.
 
 3.  **Generate/Regenerate Graphs** (Optional):
     ```bash
-    python generate_graphs.py
+    python graph/generate.py
     ```
 
 ## Project Structure
@@ -45,7 +45,6 @@ The project is organized into modular components:
 ```
 kruskal-animator/
 ├── app.py                  # Main entry point. Initializes the window and main loop.
-├── generate_graphs.py      # Script to generate test graph instances.
 ├── component/              # Core application components.
 │   ├── algo.py             # Kruskal's algorithm and DSU strategy implementations.
 │   ├── board.py            # Visualization logic (Graph, DSU Forest, DSU Array).
@@ -53,6 +52,7 @@ kruskal-animator/
 │   ├── panel.py            # UI controls (Buttons, Dropdowns, Sliders).
 │   └── session.py          # Manages algorithm state, history, and timing.
 ├── graph/                  # Graph instance files (.inp) and reference outputs (.out).
+│   └── generate.py         # Generate/regenerate graph instances.
 ├── images/                 # Screenshots and assets.
 └── test/                   # Unit tests for planarity and MST correctness.
 ```
